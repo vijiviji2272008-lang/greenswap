@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
+from dotenv import load_dotenv
 from supabase import Client, create_client
+
+# Load the project .env file for local runs. Streamlit Cloud uses st.secrets.
+load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
 
 
 def _setting(name: str) -> str | None:
@@ -28,11 +33,16 @@ def get_supabase() -> Client:
         return cached
 
     url = _setting("SUPABASE_URL")
-    key = _setting("SUPABASE_KEY") or _setting("SUPABASE_ANON_KEY")
+    key = (
+        _setting("SUPABASE_PUBLISHABLE_KEY")
+        or _setting("SUPABASE_KEY")
+        or _setting("SUPABASE_ANON_KEY")
+    )
     if not url or not key:
         raise RuntimeError(
-            "Supabase is not configured. Add SUPABASE_URL and SUPABASE_KEY "
-            "to your .env file or Streamlit secrets."
+            "Supabase is not configured. Add SUPABASE_URL and one key named "
+            "SUPABASE_PUBLISHABLE_KEY, SUPABASE_KEY, or SUPABASE_ANON_KEY "
+            "to your .env file or Streamlit app secrets."
         )
 
     client = create_client(url, key)
