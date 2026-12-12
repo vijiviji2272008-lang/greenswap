@@ -53,55 +53,127 @@ def render_header() -> None:
     )
 
 
+
 def login_view() -> None:
     render_header()
+
     _, center, _ = st.columns([1, 1.5, 1])
+
     with center:
         st.subheader("Welcome to GreenSwap")
-        login_tab, register_tab = st.tabs(["🔐 Login", "✨ Create account"])
 
+        login_tab, register_tab = st.tabs(
+            ["🔐 Login", "✨ Create account"]
+        )
+
+        # LOGIN
         with login_tab:
+            login_submitted = False
+
             with st.form("login_form"):
-                email = st.text_input("Email address")
-                password = st.text_input("Password", type="password")
-                submitted = st.form_submit_button("Login to GreenSwap", use_container_width=True)
-            
-     
-if submitted:
-    try:
-        user = login_user(email, password)
+                login_email = st.text_input(
+                    "Email address",
+                    key="login_email"
+                )
 
-        st.success(f"Welcome back, {user['name']}!")
-        st.rerun()
+                login_password = st.text_input(
+                    "Password",
+                    type="password",
+                    key="login_password"
+                )
 
-    except ValueError as error:
-        st.error(str(error))
+                login_submitted = st.form_submit_button(
+                    "Login to GreenSwap",
+                    use_container_width=True
+                )
 
+            if login_submitted:
+                try:
+                    user = login_user(
+                        login_email,
+                        login_password
+                    )
 
+                    if user:
+                        st.success(
+                            f"Welcome back, {user.get('name', 'User')}!"
+                        )
+                        st.rerun()
+                    else:
+                        st.error(
+                            "Login failed. Check your email, password, "
+                            "email confirmation and account status."
+                        )
+
+                except Exception as error:
+                    st.error(f"Login error: {error}")
+
+        # REGISTRATION
         with register_tab:
-            with st.form("register_form"):
-                name = st.text_input("Full name")
-                email = st.text_input("Email address")
-                phone = st.text_input("Phone number (optional)")
-                password = st.text_input("Create password", type="password")
-                confirm = st.text_input("Confirm password", type="password")
-                submitted = st.form_submit_button("Create account", use_container_width=True)
+            register_submitted = False
 
-            if submitted:
+            with st.form("register_form"):
+                name = st.text_input(
+                    "Full name",
+                    key="register_name"
+                )
+
+                email = st.text_input(
+                    "Email address",
+                    key="register_email"
+                )
+
+                phone = st.text_input(
+                    "Phone number (optional)",
+                    key="register_phone"
+                )
+
+                password = st.text_input(
+                    "Create password",
+                    type="password",
+                    key="register_password"
+                )
+
+                confirm = st.text_input(
+                    "Confirm password",
+                    type="password",
+                    key="confirm_password"
+                )
+
+                register_submitted = st.form_submit_button(
+                    "Create account",
+                    use_container_width=True
+                )
+
+            if register_submitted:
                 if password != confirm:
                     st.error("Passwords do not match.")
+
                 else:
                     try:
-                        result = register_user(name, email, password, phone)
-                        if result["requires_email_confirmation"]:
-                            st.success("Account created. Check your email and confirm the address before logging in.")
-                        else:
-                            st.success("Account created and signed in.")
-                            st.rerun()
-                    except ValueError as error:
-                        st.error(str(error))
+                        result = register_user(
+                            name,
+                            email,
+                            password,
+                            phone
+                        )
 
-    st.markdown('<div class="footer">GreenSwap · Reuse • Share • Reduce Waste</div>', unsafe_allow_html=True)
+                        if result["requires_email_confirmation"]:
+                            st.success(
+                                "Account created! Check your email "
+                                "and confirm your address before logging in."
+                            )
+                        else:
+                            st.success("Account created successfully!")
+                            st.rerun()
+
+                    except Exception as error:
+                        st.error(f"Registration error: {error}")
+
+    st.markdown(
+        '<div class="footer">GreenSwap · Reuse • Share • Reduce Waste</div>',
+        unsafe_allow_html=True
+    )
 
 
 def show_notifications(user: dict) -> None:
