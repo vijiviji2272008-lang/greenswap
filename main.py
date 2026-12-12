@@ -246,43 +246,41 @@ load_css()
 # GREEN SWAP HEADER
 # ==================================================
 
+
 def render_green_header():
 
-    st.markdown("""
-    <div style="
-        text-align:center;
-        padding:25px;
-        background:linear-gradient(
-            120deg,
-            #FFFFFF,
-            #E5F3E9
-        );
-        border-radius:20px;
-        margin-bottom:25px;
-        box-shadow:0 5px 20px rgba(20,80,50,0.07);
-    ">
-
-        <h1 style="
-            color:#145A43;
-            font-size:42px;
-            font-weight:800;
-            margin-bottom:12px;
+    st.markdown(
+        """
+        <div style="
+            background: linear-gradient(135deg, #16452F, #31865A);
+            padding: 40px;
+            border-radius: 22px;
+            text-align: center;
+            margin-bottom: 30px;
         ">
-            ♻️ GreenSwap
-        </h1>
 
-        <p style="
-            color:#496B59;
-            font-size:18px;
-            line-height:1.7;
-        ">
-            Give unused products a second life.<br>
-            Make the planet greener. 🌿
-        </p>
+            <h1 style="
+                color: white;
+                font-size: 45px;
+                font-weight: 800;
+                margin-bottom: 15px;
+            ">
+                ♻️ GreenSwap
+            </h1>
 
-    </div>
-    """, unsafe_allow_html=True)
+            <p style="
+                color: #FFFFFF;
+                font-size: 19px;
+                line-height: 1.8;
+            ">
+                Give unused products a second life.<br>
+                Make the planet greener. 🌿
+            </p>
 
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 # ==================================================
 # LOGIN AND REGISTRATION
