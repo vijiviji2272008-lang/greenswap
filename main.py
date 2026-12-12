@@ -15,50 +15,108 @@ from utils.helpers import render_header
 st.markdown("""
 <style>
 
-/* Main page text */
+/* Main background */
 .stApp {
-    color: #1F2937 !important;
+    background: linear-gradient(
+        135deg,
+        #F0F7F2,
+        #E3F0E8,
+        #FDF7F0
+    );
+    color: #263B33;
+}
+
+/* Main content */
+.block-container {
+    padding-top: 2rem;
+    max-width: 1200px;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #123D32,
+        #17634A
+    );
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
 }
 
 /* Headings */
-h1, h2, h3, h4 {
-    color: #14532D !important;
+h1, h2, h3 {
+    color: #145A43 !important;
+    font-weight: 750 !important;
 }
 
 /* Normal text */
-p, span, label, li {
-    color: #1F2937 !important;
+p, label, li {
+    color: #263B33;
 }
 
-/* Input labels */
-.stTextInput label,
-.stTextArea label,
-.stSelectbox label {
-    color: #374151 !important;
-}
-
-/* Input text */
+/* Input fields */
 .stTextInput input,
 .stTextArea textarea {
-    color: #1F2937 !important;
     background-color: #FFFFFF !important;
+    color: #263B33 !important;
+    border: 1.5px solid #B5D2BF !important;
+    border-radius: 10px !important;
+    min-height: 45px;
 }
 
-/* Input placeholder */
-input::placeholder,
-textarea::placeholder {
-    color: #6B7280 !important;
-    opacity: 1 !important;
-}
-
-/* Tabs */
-.stTabs [data-baseweb="tab"] {
-    color: #14532D !important;
+/* Input focus */
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border: 2px solid #279B68 !important;
+    box-shadow: 0 0 5px #279B6850;
 }
 
 /* Buttons */
 .stButton button {
-    color: #FFFFFF !important;
+    background: linear-gradient(
+        90deg,
+        #279B68,
+        #176B4A
+    ) !important;
+
+    color: white !important;
+    border: none !important;
+    border-radius: 10px !important;
+    padding: 10px 20px !important;
+    font-weight: 650 !important;
+    transition: 0.3s ease;
+}
+
+/* Button hover */
+.stButton button:hover {
+    background: #145A43 !important;
+    color: white !important;
+    transform: translateY(-2px);
+}
+
+/* Tabs */
+.stTabs [data-baseweb="tab"] {
+    color: #145A43 !important;
+    font-weight: 600;
+}
+
+/* Selected tab */
+.stTabs [aria-selected="true"] {
+    color: #279B68 !important;
+}
+
+/* Form and bordered containers */
+[data-testid="stForm"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(255,255,255,0.88);
+    border-radius: 16px;
+}
+
+/* Success messages */
+[data-testid="stAlert"] {
+    border-radius: 12px;
 }
 
 </style>
