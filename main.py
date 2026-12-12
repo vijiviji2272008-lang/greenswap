@@ -66,12 +66,15 @@ def login_view() -> None:
                 password = st.text_input("Password", type="password")
                 submitted = st.form_submit_button("Login to GreenSwap", use_container_width=True)
             if submitted:
-                user = login_user(email, password)
-                if user:
-                    st.success("Welcome back!")
-                    st.rerun()
-                else:
-                    st.error("Login failed. Check your email, password, email confirmation and account status.")
+                try:
+                    user = login_user(email, password)
+                    if user:
+                        st.success("Welcome back!")
+                        st.rerun()
+                    else:
+                        st.error("Login failed. Check your email, password, email confirmation and account status.")
+                except RuntimeError as error:
+                    st.error(str(error))
 
         with register_tab:
             with st.form("register_form"):
@@ -183,8 +186,25 @@ def dashboard(user: dict) -> None:
 
 def main() -> None:
     load_css()
-    user = current_user()
+    try:
+        user = current_user()
+    except Exception as error:
+        st.error(f"Could not verify your GreenSwap session: {error}")
+        user = None
+
     if not user:
+        # Keep a visible, helpful sidebar on the login screen too. The protected
+        # application navigation appears only after successful authentication.
+        with st.sidebar:
+            st.markdown(
+                "<div style='text-align:center;padding:16px 0;'>"
+                "<div style='font-size:42px;'>♻️</div>"
+                "<h2>GreenSwap</h2>"
+                "<p>Sustainable Living Platform</p></div>",
+                unsafe_allow_html=True,
+            )
+            st.divider()
+            st.info("Log in to access the marketplace, food sharing, requests and admin tools.")
         login_view()
         return
 
