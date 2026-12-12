@@ -97,6 +97,13 @@ def login_user(email: str, password: str) -> dict | None:
         st.session_state["user_id"] = user["id"]
         return user
 
+    except RuntimeError as error:
+        clear_auth_session()
+        # Missing credentials are a deployment/configuration problem, not a
+        # wrong-password response. Let the UI display the actionable message.
+        if "Supabase is not configured" in str(error):
+            raise
+        return None
     except Exception:
         clear_auth_session()
         return None
