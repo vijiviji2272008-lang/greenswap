@@ -12,7 +12,6 @@ from database import supabase
 from config import APP_NAME
 from utils.helpers import render_header
 
-
 # --------------------------------------------------
 # PAGE CONFIGURATION
 # --------------------------------------------------
