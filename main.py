@@ -4,127 +4,15 @@ from authentication import (
     current_user,
     login_user,
     register_user,
-
     logout_user
 )
 
 from database import supabase
-from config import APP_NAME
-from utils.helpers import render_header
 
-st.markdown("""
-<style>
 
-/* Main background */
-.stApp {
-    background: linear-gradient(
-        135deg,
-        #F0F7F2,
-        #E3F0E8,
-        #FDF7F0
-    );
-    color: #263B33;
-}
-
-/* Main content */
-.block-container {
-    padding-top: 2rem;
-    max-width: 1200px;
-}
-
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background: linear-gradient(
-        180deg,
-        #123D32,
-        #17634A
-    );
-}
-
-[data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
-}
-
-/* Headings */
-h1, h2, h3 {
-    color: #145A43 !important;
-    font-weight: 750 !important;
-}
-
-/* Normal text */
-p, label, li {
-    color: #263B33;
-}
-
-/* Input fields */
-.stTextInput input,
-.stTextArea textarea {
-    background-color: #FFFFFF !important;
-    color: #263B33 !important;
-    border: 1.5px solid #B5D2BF !important;
-    border-radius: 10px !important;
-    min-height: 45px;
-}
-
-/* Input focus */
-.stTextInput input:focus,
-.stTextArea textarea:focus {
-    border: 2px solid #279B68 !important;
-    box-shadow: 0 0 5px #279B6850;
-}
-
-/* Buttons */
-.stButton button {
-    background: linear-gradient(
-        90deg,
-        #279B68,
-        #176B4A
-    ) !important;
-
-    color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
-    padding: 10px 20px !important;
-    font-weight: 650 !important;
-    transition: 0.3s ease;
-}
-
-/* Button hover */
-.stButton button:hover {
-    background: #145A43 !important;
-    color: white !important;
-    transform: translateY(-2px);
-}
-
-/* Tabs */
-.stTabs [data-baseweb="tab"] {
-    color: #145A43 !important;
-    font-weight: 600;
-}
-
-/* Selected tab */
-.stTabs [aria-selected="true"] {
-    color: #279B68 !important;
-}
-
-/* Form and bordered containers */
-[data-testid="stForm"],
-[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(255,255,255,0.88);
-    border-radius: 16px;
-}
-
-/* Success messages */
-[data-testid="stAlert"] {
-    border-radius: 12px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-# --------------------------------------------------
+# ==================================================
 # PAGE CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 st.set_page_config(
     page_title="GreenSwap | Sustainable Marketplace",
@@ -134,11 +22,9 @@ st.set_page_config(
 )
 
 
-
-
-# --------------------------------------------------
-# CUSTOM CSS
-# --------------------------------------------------
+# ==================================================
+# CUSTOM CSS - PREMIUM ECO THEME
+# ==================================================
 
 def load_css():
 
@@ -151,8 +37,21 @@ def load_css():
         font-family: 'Poppins', sans-serif;
     }
 
+    /* Main background */
+
     .stApp {
-        background-color: #f5f8f3;
+        background: linear-gradient(
+            135deg,
+            #F0F7F2,
+            #E3F0E8,
+            #FFF8F0
+        );
+        color: #263B33;
+    }
+
+    .block-container {
+        padding-top: 2rem;
+        max-width: 1200px;
     }
 
     /* Sidebar */
@@ -160,8 +59,8 @@ def load_css():
     section[data-testid="stSidebar"] {
         background: linear-gradient(
             180deg,
-            #123d2a,
-            #1d583b
+            #123D32,
+            #176B4A
         );
     }
 
@@ -169,33 +68,69 @@ def load_css():
         color: white !important;
     }
 
-    section[data-testid="stSidebar"] button {
-        border-radius: 10px;
-    }
-
-    /* Main headings */
+    /* Headings */
 
     h1, h2, h3 {
-        color: #16452f;
-        font-weight: 700;
+        color: #145A43 !important;
+        font-weight: 750 !important;
+    }
+
+    /* Normal text */
+
+    p, label, li {
+        color: #263B33;
+    }
+
+    /* Input fields */
+
+    .stTextInput input,
+    .stTextArea textarea {
+        background-color: white !important;
+        color: #263B33 !important;
+        border: 1.5px solid #B5D2BF !important;
+        border-radius: 10px !important;
+        min-height: 45px;
+    }
+
+    /* Input focus */
+
+    .stTextInput input:focus,
+    .stTextArea textarea:focus {
+        border: 2px solid #279B68 !important;
     }
 
     /* Buttons */
 
-    .stButton > button {
-        background: #237a4b;
-        color: white;
-        border: none;
-        border-radius: 10px;
-        padding: 10px 20px;
-        font-weight: 600;
-        transition: 0.3s;
+    .stButton button,
+    .stFormSubmitButton button {
+        background: linear-gradient(
+            90deg,
+            #279B68,
+            #176B4A
+        ) !important;
+
+        color: white !important;
+        border: none !important;
+        border-radius: 10px !important;
+        padding: 10px 20px !important;
+        font-weight: 650 !important;
     }
 
-    .stButton > button:hover {
-        background: #145c36;
-        color: white;
-        border: none;
+    .stButton button:hover,
+    .stFormSubmitButton button:hover {
+        background: #145A43 !important;
+        color: white !important;
+    }
+
+    /* Tabs */
+
+    .stTabs [data-baseweb="tab"] {
+        color: #145A43 !important;
+        font-weight: 600;
+    }
+
+    .stTabs [aria-selected="true"] {
+        color: #279B68 !important;
     }
 
     /* Hero section */
@@ -203,25 +138,25 @@ def load_css():
     .hero {
         background: linear-gradient(
             120deg,
-            #16452f,
-            #31865a
+            #16452F,
+            #31865A
         );
 
-        padding: 55px 45px;
+        padding: 45px;
         border-radius: 22px;
         color: white;
         margin-bottom: 30px;
+        box-shadow: 0 8px 25px rgba(20,80,50,0.12);
     }
 
     .hero h1 {
-        color: white;
-        font-size: 42px;
+        color: white !important;
+        font-size: 38px;
         font-weight: 800;
-        margin-bottom: 12px;
     }
 
     .hero p {
-        color: #e5f4e9;
+        color: #E5F4E9 !important;
         font-size: 16px;
         line-height: 1.8;
     }
@@ -233,6 +168,7 @@ def load_css():
         display: inline-block;
         font-size: 13px;
         margin-bottom: 15px;
+        color: white;
     }
 
     /* Metric cards */
@@ -241,18 +177,8 @@ def load_css():
         background: white;
         padding: 22px;
         border-radius: 16px;
-        border: 1px solid #e2ebdf;
+        border: 1px solid #E2EBDF;
         box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-    }
-
-    div[data-testid="stMetricLabel"] {
-        color: #52745c;
-        font-weight: 600;
-    }
-
-    div[data-testid="stMetricValue"] {
-        color: #1b7044;
-        font-weight: 800;
     }
 
     /* Feature cards */
@@ -261,9 +187,9 @@ def load_css():
         background: white;
         padding: 25px;
         border-radius: 16px;
-        border: 1px solid #e4ece1;
+        border: 1px solid #E4ECE1;
         min-height: 175px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
     }
 
     .feature-card h3 {
@@ -272,7 +198,7 @@ def load_css():
     }
 
     .feature-card p {
-        color: #68796d;
+        color: #68796D !important;
         font-size: 14px;
         line-height: 1.7;
     }
@@ -282,25 +208,21 @@ def load_css():
         margin-bottom: 12px;
     }
 
-    /* Login card */
-
-    .login-heading {
-        text-align: center;
-        padding: 20px;
-    }
-
-    .login-heading h1 {
-        font-size: 40px;
-    }
-
     /* Footer */
 
     .footer {
         text-align: center;
         padding: 30px;
-        color: #6c806f;
+        color: #52745C;
         font-size: 13px;
         margin-top: 40px;
+    }
+
+    /* Containers */
+
+    [data-testid="stForm"],
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 16px;
     }
 
     /* Hide Streamlit decoration */
@@ -320,39 +242,55 @@ def load_css():
 load_css()
 
 
-# --------------------------------------------------
-# LOGIN AND REGISTRATION
-# --------------------------------------------------
+# ==================================================
+# GREEN SWAP HEADER
+# ==================================================
 
-def login_view():
-
-    st.markdown("""
-    <div class="login-heading">
+def render_green_header():
 
     st.markdown("""
-<div style="text-align:center; padding:25px;">
+    <div style="
+        text-align:center;
+        padding:25px;
+        background:linear-gradient(
+            120deg,
+            #FFFFFF,
+            #E5F3E9
+        );
+        border-radius:20px;
+        margin-bottom:25px;
+        box-shadow:0 5px 20px rgba(20,80,50,0.07);
+    ">
 
-    <h1 style="
-        color:#145A43;
-        font-size:42px;
-        font-weight:800;
-        margin-bottom:15px;">
-        ♻️ GreenSwap
-    </h1>
+        <h1 style="
+            color:#145A43;
+            font-size:42px;
+            font-weight:800;
+            margin-bottom:12px;
+        ">
+            ♻️ GreenSwap
+        </h1>
 
-    <p style="
-        color:#496B59;
-        font-size:19px;
-        line-height:1.7;">
-        Give unused products a second life.<br>
-        Make the planet greener. 🌿
-    </p>
-
-</div>
-""", unsafe_allow_html=True)    
+        <p style="
+            color:#496B59;
+            font-size:18px;
+            line-height:1.7;
+        ">
+            Give unused products a second life.<br>
+            Make the planet greener. 🌿
+        </p>
 
     </div>
     """, unsafe_allow_html=True)
+
+
+# ==================================================
+# LOGIN AND REGISTRATION
+# ==================================================
+
+def login_view():
+
+    render_green_header()
 
     left, center, right = st.columns([1, 1.5, 1])
 
@@ -364,6 +302,8 @@ def login_view():
             "🔐 Login",
             "✨ Create Account"
         ])
+
+        # LOGIN
 
         with tab1:
 
@@ -388,13 +328,18 @@ def login_view():
                 user = login_user(email, password)
 
                 if user:
+
                     st.success("Welcome back!")
+
                     st.rerun()
 
                 else:
+
                     st.error(
                         "Invalid email/password or inactive account."
                     )
+
+        # REGISTRATION
 
         with tab2:
 
@@ -428,6 +373,7 @@ def login_view():
                 try:
 
                     if password != confirm:
+
                         raise ValueError(
                             "Passwords do not match."
                         )
@@ -440,7 +386,8 @@ def login_view():
                     )
 
                     st.success(
-                        "Account created! Please check your email and confirm your email address before logging in."
+                        "Account created! Please check your email "
+                        "and confirm your email address before logging in."
                     )
 
                 except ValueError as exc:
@@ -456,9 +403,9 @@ def login_view():
     """, unsafe_allow_html=True)
 
 
-# --------------------------------------------------
+# ==================================================
 # USER AUTHENTICATION
-# --------------------------------------------------
+# ==================================================
 
 user = current_user()
 
@@ -469,9 +416,9 @@ if not user:
     st.stop()
 
 
-# --------------------------------------------------
+# ==================================================
 # SIDEBAR NAVIGATION
-# --------------------------------------------------
+# ==================================================
 
 pages = [
     "Dashboard",
@@ -483,17 +430,26 @@ pages = [
 ]
 
 if user["role"] == "admin":
+
     pages.append("Admin")
 
 
 if "nav_page" not in st.session_state:
+
+    st.session_state["nav_page"] = "Dashboard"
+
+
+# Handle users whose previous page is no longer available.
+
+if st.session_state["nav_page"] not in pages:
+
     st.session_state["nav_page"] = "Dashboard"
 
 
 with st.sidebar:
 
     st.markdown("""
-    <div style="text-align:center; padding:20px 0;">
+    <div style="text-align:center;padding:20px 0;">
 
         <div style="font-size:45px;">♻️</div>
 
@@ -501,7 +457,7 @@ with st.sidebar:
             GreenSwap
         </h2>
 
-        <p style="color:#d5eadb;">
+        <p style="color:#D5EADB;">
             Sustainable Living Platform
         </p>
 
@@ -533,12 +489,13 @@ with st.sidebar:
     ):
 
         logout_user()
+
         st.rerun()
 
 
-# --------------------------------------------------
+# ==================================================
 # DASHBOARD
-# --------------------------------------------------
+# ==================================================
 
 if page == "Dashboard":
 
@@ -561,7 +518,7 @@ if page == "Dashboard":
     </div>
     """, unsafe_allow_html=True)
 
-    # DASHBOARD STATISTICS
+    # STATISTICS
 
     st.markdown("## 📊 Your GreenSwap Overview")
 
@@ -610,48 +567,10 @@ if page == "Dashboard":
 
     except Exception as exc:
 
-        st.error(f"Could not load dashboard statistics: {exc}")
+        st.error(
+            f"Could not load dashboard statistics: {exc}"
+        )
 
-
-
-# --------------------------------------------------
-# OTHER APPLICATION PAGES
-# --------------------------------------------------
-
-elif page == "Marketplace":
-
-    from pages.marketplace import show
-    show(user)
-
-
-elif page == "Food donations":
-
-    from pages.food_donation import show
-    show(user)
-
-
-elif page == "My requests":
-
-    from pages.requests_page import show
-    show(user)
-
-
-elif page == "My listings":
-
-    from pages.my_listings import show
-    show(user)
-
-
-elif page == "Impact":
-
-    from pages.impact import show
-    show(user)
-
-
-elif page == "Admin":
-
-    from pages.admin import show
-    show(user)
     # QUICK ACCESS
 
     st.markdown("## 🌿 Explore GreenSwap")
@@ -683,8 +602,8 @@ elif page == "Admin":
         ):
 
             st.session_state["nav_page"] = "Marketplace"
-            st.rerun()
 
+            st.rerun()
 
     with col2:
 
@@ -711,8 +630,8 @@ elif page == "Admin":
         ):
 
             st.session_state["nav_page"] = "Food donations"
-            st.rerun()
 
+            st.rerun()
 
     with col3:
 
@@ -739,8 +658,8 @@ elif page == "Admin":
         ):
 
             st.session_state["nav_page"] = "Impact"
-            st.rerun()
 
+            st.rerun()
 
     # BOTTOM SECTION
 
@@ -762,7 +681,6 @@ elif page == "Admin":
     </div>
     """, unsafe_allow_html=True)
 
-
     st.markdown("""
     <div class="footer">
 
@@ -780,9 +698,9 @@ elif page == "Admin":
     """, unsafe_allow_html=True)
 
 
-# --------------------------------------------------
-# OTHER APPLICATION PAGES
-# --------------------------------------------------
+# ==================================================
+# MARKETPLACE
+# ==================================================
 
 elif page == "Marketplace":
 
@@ -791,12 +709,20 @@ elif page == "Marketplace":
     show(user)
 
 
+# ==================================================
+# FOOD DONATIONS
+# ==================================================
+
 elif page == "Food donations":
 
     from pages.food_donation import show
 
     show(user)
 
+
+# ==================================================
+# MY REQUESTS
+# ==================================================
 
 elif page == "My requests":
 
@@ -805,12 +731,20 @@ elif page == "My requests":
     show(user)
 
 
+# ==================================================
+# MY LISTINGS
+# ==================================================
+
 elif page == "My listings":
 
     from pages.my_listings import show
 
     show(user)
 
+
+# ==================================================
+# IMPACT
+# ==================================================
 
 elif page == "Impact":
 
@@ -819,8 +753,18 @@ elif page == "Impact":
     show(user)
 
 
+# ==================================================
+# ADMIN
+# ==================================================
+
 elif page == "Admin":
 
-    from pages.admin import show
+    if user["role"] == "admin":
 
-    show(user)
+        from pages.admin import show
+
+        show(user)
+
+    else:
+
+        st.error("Access denied.")
