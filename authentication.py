@@ -1,45 +1,11 @@
-import hashlib
-import hmac
-import secrets
 import re
 import streamlit as st
 
-from database import supabase
-
-_ITERATIONS = 310_000
-
-
-def hash_password(password, salt=None):
-    if not isinstance(password, str) or len(password) < 8:
-        raise ValueError("Password must contain at least 8 characters.")
-
-    salt = salt or secrets.token_bytes(16)
-
-    digest = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode(),
-        salt,
-        _ITERATIONS
-    )
-
-    return f"{salt.hex()}${digest.hex()}"
-
-
-def verify_password(password, stored):
-    try:
-        salt_hex, digest_hex = stored.split("$", 1)
-
-        actual = hashlib.pbkdf2_hmac(
-            "sha256",
-            password.encode(),
-            bytes.fromhex(salt_hex),
-            _ITERATIONS
-        ).hex()
-
-        return hmac.compare_digest(actual, digest_hex)
-
-    except (ValueError, TypeError, AttributeError):
-        return False
+from database import (
+    supabase,
+    set_auth_session,
+    clear_auth_session
+)
 
 
 def register_user(name, email, password, phone=""):
@@ -47,6 +13,7 @@ def register_user(name, email, password, phone=""):
     name = (name or "").strip()
     email = (email or "").strip().lower()
     phone = (phone or "").strip()
+    password = password or ""
 
     if len(name) < 2:
         raise ValueError("Enter your name.")
@@ -54,64 +21,95 @@ def register_user(name, email, password, phone=""):
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise ValueError("Enter a valid email address.")
 
-    if len(password or "") < 8:
+    if len(password) < 8:
         raise ValueError("Password must contain at least 8 characters.")
 
-    existing = (
-        supabase.table("users")
-        .select("id")
-        .eq("email", email)
-        .limit(1)
-        .execute()
-    )
+    try:
+        result = supabase.auth.sign_up({
+            "email": email,
+            "password": password,
+            "options": {
+                "data": {
+                    "name": name,
+                    "phone": phone
+                }
+            }
+        })
 
-    if existing.data:
-        raise ValueError("An account with this email already exists.")
+        if not result.user:
+            raise ValueError("Registration failed. Please try again.")
 
-    user_data = {
-        "name": name,
-        "email": email,
-        "password_hash": hash_password(password),
-        "phone": phone,
-        "role": "user",
-        "status": "active"
-    }
+        # Email confirmation is enabled.
+        # The database trigger links the profile after confirmation.
+        return {
+            "email": email,
+            "requires_email_confirmation": True
+        }
 
-    result = (
-        supabase.table("users")
-        .insert(user_data)
-        .execute()
-    )
+    except ValueError:
+        raise
 
-    return result.data[0] if result.data else None
+    except Exception as error:
+        message = str(error).lower()
+
+        if "already registered" in message or "already exists" in message:
+            raise ValueError(
+                "An account with this email already exists."
+            )
+
+        raise ValueError(
+            "Registration failed. Please check your details and try again."
+        )
 
 
 def login_user(email, password):
 
     email = (email or "").strip().lower()
+    password = password or ""
 
-    result = (
-        supabase.table("users")
-        .select("id,name,email,password_hash,role,status")
-        .eq("email", email)
-        .limit(1)
-        .execute()
-    )
-
-    if not result.data:
+    if not email or not password:
         return None
 
-    user = result.data[0]
+    try:
+        result = supabase.auth.sign_in_with_password({
+            "email": email,
+            "password": password
+        })
 
-    if user["status"] != "active":
+        if not result.user or not result.session:
+            return None
+
+        set_auth_session(result.session)
+
+        auth_user_id = result.user.id
+
+        profile = (
+            supabase.table("users")
+            .select(
+                "id,name,email,phone,role,status,created_at"
+            )
+            .eq("auth_user_id", auth_user_id)
+            .limit(1)
+            .execute()
+        )
+
+        if not profile.data:
+            clear_auth_session()
+            return None
+
+        user = profile.data[0]
+
+        if user["status"] != "active":
+            clear_auth_session()
+            return None
+
+        st.session_state["user_id"] = user["id"]
+
+        return user
+
+    except Exception:
+        clear_auth_session()
         return None
-
-    if not verify_password(password or "", user["password_hash"]):
-        return None
-
-    st.session_state["user_id"] = user["id"]
-
-    return user
 
 
 def current_user():
@@ -121,26 +119,41 @@ def current_user():
     if not user_id:
         return None
 
-    result = (
-        supabase.table("users")
-        .select("id,name,email,phone,role,status,created_at")
-        .eq("id", user_id)
-        .limit(1)
-        .execute()
-    )
+    try:
+        auth_result = supabase.auth.get_user()
 
-    if not result.data:
-        st.session_state.pop("user_id", None)
+        if not auth_result.user:
+            clear_auth_session()
+            st.session_state.pop("user_id", None)
+            return None
+
+        result = (
+            supabase.table("users")
+            .select(
+                "id,name,email,phone,role,status,created_at"
+            )
+            .eq("id", user_id)
+            .eq("auth_user_id", auth_result.user.id)
+            .limit(1)
+            .execute()
+        )
+
+        if not result.data:
+            return None
+
+        user = result.data[0]
+
+        if user["status"] != "active":
+            logout_user()
+            return None
+
+        return user
+
+    except Exception:
         return None
-
-    user = result.data[0]
-
-    if user["status"] != "active":
-        st.session_state.pop("user_id", None)
-        return None
-
-    return user
 
 
 def logout_user():
+
+    clear_auth_session()
     st.session_state.pop("user_id", None)
