@@ -1,110 +1,100 @@
-import re
+"""Supabase Auth integration and GreenSwap profile lookup."""
+
+from __future__ import annotations
+
 import streamlit as st
 
-from database import (
-    supabase,
-    set_auth_session,
-    clear_auth_session
-)
+from database import clear_auth_session, set_auth_session, supabase
+from utils.validators import validate_registration
 
 
-def register_user(name, email, password, phone=""):
-
-    name = (name or "").strip()
-    email = (email or "").strip().lower()
-    phone = (phone or "").strip()
-    password = password or ""
-
-    if len(name) < 2:
-        raise ValueError("Enter your name.")
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        raise ValueError("Enter a valid email address.")
-
-    if len(password) < 8:
-        raise ValueError("Password must contain at least 8 characters.")
+def register_user(name: str, email: str, password: str, phone: str = "") -> dict:
+    """Create a Supabase Auth account; database.sql creates the matching profile."""
+    details = validate_registration(name, email, password, phone)
 
     try:
-        result = supabase.auth.sign_up({
-            "email": email,
-            "password": password,
-            "options": {
-                "data": {
-                    "name": name,
-                    "phone": phone
-                }
+        result = supabase.auth.sign_up(
+            {
+                "email": details["email"],
+                "password": details["password"],
+                "options": {
+                    "data": {
+                        "name": details["name"],
+                        "phone": details["phone"],
+                    }
+                },
             }
-        })
+        )
+        if not getattr(result, "user", None):
+            raise ValueError("Registration could not be completed. Please try again.")
 
-        if not result.user:
-            raise ValueError("Registration failed. Please try again.")
+        # Supabase returns no session when email confirmation is enabled.
+        session = getattr(result, "session", None)
+        if session:
+            set_auth_session(session)
+            profile_result = (
+                supabase.table("users")
+                .select("id,name,email,phone,role,status,created_at")
+                .eq("auth_user_id", result.user.id)
+                .limit(1)
+                .execute()
+            )
+            profiles = profile_result.data or []
+            if not profiles:
+                clear_auth_session()
+                raise ValueError(
+                    "Your Auth account was created, but its GreenSwap profile was not found. "
+                    "Run database.sql in Supabase, then try registering again with a new email."
+                )
+            st.session_state["user_id"] = profiles[0]["id"]
 
-        # Email confirmation is enabled.
-        # The database trigger links the profile after confirmation.
         return {
-            "email": email,
-            "requires_email_confirmation": True
+            "email": details["email"],
+            "requires_email_confirmation": session is None,
         }
 
     except ValueError:
         raise
-
     except Exception as error:
         message = str(error).lower()
-
         if "already registered" in message or "already exists" in message:
-            raise ValueError(
-                "An account with this email already exists."
-            )
-
-        raise ValueError(
-            "Registration failed. Please check your details and try again."
-        )
+            raise ValueError("An account with this email already exists.") from error
+        raise ValueError(f"Registration failed: {error}") from error
 
 
-def login_user(email, password):
-
-    email = (email or "").strip().lower()
-    password = password or ""
-
-    if not email or not password:
+def login_user(email: str, password: str) -> dict | None:
+    """Authenticate with Supabase, then load the matching application profile."""
+    clean_email = (email or "").strip().lower()
+    clean_password = password or ""
+    if not clean_email or not clean_password:
         return None
 
     try:
-        result = supabase.auth.sign_in_with_password({
-            "email": email,
-            "password": password
-        })
-
-        if not result.user or not result.session:
+        result = supabase.auth.sign_in_with_password(
+            {"email": clean_email, "password": clean_password}
+        )
+        if not getattr(result, "user", None) or not getattr(result, "session", None):
             return None
 
         set_auth_session(result.session)
-
-        auth_user_id = result.user.id
-
-        profile = (
+        profile_result = (
             supabase.table("users")
-            .select(
-                "id,name,email,phone,role,status,created_at"
-            )
-            .eq("auth_user_id", auth_user_id)
+            .select("id,name,email,phone,role,status,created_at")
+            .eq("auth_user_id", result.user.id)
             .limit(1)
             .execute()
         )
-
-        if not profile.data:
+        profiles = profile_result.data or []
+        if not profiles:
             clear_auth_session()
             return None
 
-        user = profile.data[0]
-
-        if user["status"] != "active":
+        user = profiles[0]
+        if user.get("status") != "active":
             clear_auth_session()
             return None
 
         st.session_state["user_id"] = user["id"]
-
         return user
 
     except Exception:
@@ -112,48 +102,37 @@ def login_user(email, password):
         return None
 
 
-def current_user():
-
+def current_user() -> dict | None:
+    """Validate the saved Auth session and reload the active profile."""
     user_id = st.session_state.get("user_id")
-
-    if not user_id:
+    if not user_id or not st.session_state.get("access_token"):
         return None
 
     try:
         auth_result = supabase.auth.get_user()
-
-        if not auth_result.user:
+        auth_user = getattr(auth_result, "user", None)
+        if not auth_user:
             clear_auth_session()
-            st.session_state.pop("user_id", None)
             return None
 
-        result = (
+        profile_result = (
             supabase.table("users")
-            .select(
-                "id,name,email,phone,role,status,created_at"
-            )
+            .select("id,name,email,phone,role,status,created_at")
             .eq("id", user_id)
-            .eq("auth_user_id", auth_result.user.id)
+            .eq("auth_user_id", auth_user.id)
             .limit(1)
             .execute()
         )
-
-        if not result.data:
+        profiles = profile_result.data or []
+        if not profiles or profiles[0].get("status") != "active":
+            clear_auth_session()
             return None
-
-        user = result.data[0]
-
-        if user["status"] != "active":
-            logout_user()
-            return None
-
-        return user
+        return profiles[0]
 
     except Exception:
+        clear_auth_session()
         return None
 
 
-def logout_user():
-
+def logout_user() -> None:
     clear_auth_session()
-    st.session_state.pop("user_id", None)
