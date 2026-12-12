@@ -65,16 +65,16 @@ def login_view() -> None:
                 email = st.text_input("Email address")
                 password = st.text_input("Password", type="password")
                 submitted = st.form_submit_button("Login to GreenSwap", use_container_width=True)
-            if submitted:
-                try:
-                    user = login_user(email, password)
-                    if user:
-                        st.success("Welcome back!")
-                        st.rerun()
-                    else:
-                        st.error("Login failed. Check your email, password, email confirmation and account status.")
-                except RuntimeError as error:
-                    st.error(str(error))
+            
+         if submitted:
+             try:
+               user = login_user(email, password)
+
+             st.success(f"Welcome back, {user['name']}!")
+             st.rerun()
+
+             except ValueError as error:
+             st.error(str(error))
 
         with register_tab:
             with st.form("register_form"):
