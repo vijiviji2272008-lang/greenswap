@@ -329,12 +329,27 @@ def login_view():
     st.markdown("""
     <div class="login-heading">
 
-        <h1>♻️ GreenSwap</h1>
+    st.markdown("""
+<div style="text-align:center; padding:25px;">
 
-        <p>
-            Give unused products a second life.
-            Make the planet greener.
-        </p>
+    <h1 style="
+        color:#145A43;
+        font-size:42px;
+        font-weight:800;
+        margin-bottom:15px;">
+        ♻️ GreenSwap
+    </h1>
+
+    <p style="
+        color:#496B59;
+        font-size:19px;
+        line-height:1.7;">
+        Give unused products a second life.<br>
+        Make the planet greener. 🌿
+    </p>
+
+</div>
+""", unsafe_allow_html=True)    
 
     </div>
     """, unsafe_allow_html=True)
