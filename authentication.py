@@ -62,21 +62,30 @@ def register_user(name: str, email: str, password: str, phone: str = "") -> dict
         raise ValueError(f"Registration failed: {error}") from error
 
 
-def login_user(email: str, password: str) -> dict | None:
-    """Authenticate with Supabase, then load the matching application profile."""
+
+def login_user(email: str, password: str) -> dict:
+    """Authenticate a user and retrieve their GreenSwap profile."""
+
     clean_email = (email or "").strip().lower()
     clean_password = password or ""
+
     if not clean_email or not clean_password:
-        return None
+        raise ValueError("Enter both your email and password.")
 
     try:
-        result = supabase.auth.sign_in_with_password(
-            {"email": clean_email, "password": clean_password}
-        )
-        if not getattr(result, "user", None) or not getattr(result, "session", None):
-            return None
+        result = supabase.auth.sign_in_with_password({
+            "email": clean_email,
+            "password": clean_password,
+        })
+
+        if not result.user or not result.session:
+            raise ValueError(
+                "Supabase did not return a login session. "
+                "Check whether your email is confirmed."
+            )
 
         set_auth_session(result.session)
+
         profile_result = (
             supabase.table("users")
             .select("id,name,email,phone,role,status,created_at")
@@ -84,29 +93,60 @@ def login_user(email: str, password: str) -> dict | None:
             .limit(1)
             .execute()
         )
+
         profiles = profile_result.data or []
+
         if not profiles:
             clear_auth_session()
-            return None
+            raise ValueError(
+                "Your Supabase account exists, but your GreenSwap "
+                "profile is missing. Check the database.sql setup."
+            )
 
         user = profiles[0]
+
         if user.get("status") != "active":
             clear_auth_session()
-            return None
+            raise ValueError(
+                "Your GreenSwap account is suspended. Contact the administrator."
+            )
 
         st.session_state["user_id"] = user["id"]
+
         return user
 
-    except RuntimeError as error:
+    except ValueError:
+        raise
+
+    except Exception as error:
+        error_message = str(error).lower()
+
         clear_auth_session()
-        # Missing credentials are a deployment/configuration problem, not a
-        # wrong-password response. Let the UI display the actionable message.
-        if "Supabase is not configured" in str(error):
-            raise
-        return None
-    except Exception:
-        clear_auth_session()
-        return None
+
+        if "invalid login credentials" in error_message:
+            raise ValueError(
+                "Incorrect email or password. Check your credentials."
+            ) from error
+
+        if "email not confirmed" in error_message:
+            raise ValueError(
+                "Your email address is not confirmed. "
+                "Check your inbox and confirm your Supabase account."
+            ) from error
+
+        if "supabase configuration is missing" in error_message:
+            raise ValueError(str(error)) from error
+
+        if "permission denied" in error_message or "row-level security" in error_message:
+            raise ValueError(
+                "Your account authenticated, but Supabase denied access "
+                "to the user profile. Check the users table RLS policy."
+            ) from error
+
+        raise ValueError(
+            f"Login service error: {str(error)[:300]}"
+        ) from error
+
 
 
 def current_user() -> dict | None:
