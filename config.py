@@ -1,27 +1,35 @@
 import os
 from pathlib import Path
-from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
+
+APP_NAME = "GreenSwap"
+APP_DESCRIPTION = "Sustainable Product Exchange and Food Sharing Platform"
+
 UPLOAD_DIR = BASE_DIR / "assets" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-APP_NAME = "GreenSwap"
 
-try:
-    import streamlit as st
-    for key in ("DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME", "DB_SSL_CA"):
-        if key in st.secrets:
-            os.environ[key] = str(st.secrets[key])
-except Exception:
-    pass
+MAX_UPLOAD_SIZE_MB = 5
 
-DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "localhost"),
-    "port": int(os.getenv("DB_PORT", "3306")),
-    "user": os.getenv("DB_USER", "root"),
-    "password": os.getenv("DB_PASSWORD", ""),
-    "database": os.getenv("DB_NAME", "greenswap"),
-    "connection_timeout": 10,
-}
-DB_SSL_CA = os.getenv("DB_SSL_CA", "")
+ALLOWED_IMAGE_TYPES = [
+    "jpg",
+    "jpeg",
+    "png",
+    "webp"
+]
+
+CATEGORIES = [
+    "Clothing",
+    "Books",
+    "Electronics",
+    "Home & Kitchen",
+    "Furniture",
+    "Toys",
+    "Other"
+]
+
+LISTING_TYPES = [
+    "Sell",
+    "Exchange",
+    "Donate"
+]
