@@ -12,6 +12,58 @@ from database import supabase
 from config import APP_NAME
 from utils.helpers import render_header
 
+st.markdown("""
+<style>
+
+/* Main page text */
+.stApp {
+    color: #1F2937 !important;
+}
+
+/* Headings */
+h1, h2, h3, h4 {
+    color: #14532D !important;
+}
+
+/* Normal text */
+p, span, label, li {
+    color: #1F2937 !important;
+}
+
+/* Input labels */
+.stTextInput label,
+.stTextArea label,
+.stSelectbox label {
+    color: #374151 !important;
+}
+
+/* Input text */
+.stTextInput input,
+.stTextArea textarea {
+    color: #1F2937 !important;
+    background-color: #FFFFFF !important;
+}
+
+/* Input placeholder */
+input::placeholder,
+textarea::placeholder {
+    color: #6B7280 !important;
+    opacity: 1 !important;
+}
+
+/* Tabs */
+.stTabs [data-baseweb="tab"] {
+    color: #14532D !important;
+}
+
+/* Buttons */
+.stButton button {
+    color: #FFFFFF !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 # --------------------------------------------------
 # PAGE CONFIGURATION
 # --------------------------------------------------
