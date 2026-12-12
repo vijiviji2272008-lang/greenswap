@@ -1,88 +1,92 @@
+"""Session-scoped Supabase client helpers for Streamlit."""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
 import streamlit as st
-from supabase import create_client, Client
+from supabase import Client, create_client
+
+
+def _setting(name: str) -> str | None:
+    """Read a setting from Streamlit secrets first, then the local environment."""
+    value: Any = None
+    try:
+        value = st.secrets.get(name)
+    except Exception:
+        # A local .env file is sufficient when running outside Streamlit Cloud.
+        value = None
+    value = value or os.getenv(name)
+    return str(value).strip() if value else None
 
 
 def get_supabase() -> Client:
-    """
-    Return a Supabase client isolated to the current Streamlit session.
-    Never share authenticated clients between users.
-    """
+    """Return a Supabase client belonging only to the current Streamlit session."""
+    cached = st.session_state.get("_supabase_client")
+    if cached is not None:
+        return cached
 
-    if "_supabase_client" not in st.session_state:
-        url = st.secrets["SUPABASE_URL"]
-        key = st.secrets["SUPABASE_KEY"]
+    url = _setting("SUPABASE_URL")
+    key = _setting("SUPABASE_KEY") or _setting("SUPABASE_ANON_KEY")
+    if not url or not key:
+        raise RuntimeError(
+            "Supabase is not configured. Add SUPABASE_URL and SUPABASE_KEY "
+            "to your .env file or Streamlit secrets."
+        )
 
-        client = create_client(url, key)
+    client = create_client(url, key)
 
-        access_token = st.session_state.get("access_token")
-        refresh_token = st.session_state.get("refresh_token")
+    access_token = st.session_state.get("access_token")
+    refresh_token = st.session_state.get("refresh_token")
+    if access_token and refresh_token:
+        try:
+            client.auth.set_session(access_token, refresh_token)
+        except Exception:
+            st.session_state.pop("access_token", None)
+            st.session_state.pop("refresh_token", None)
+            st.session_state.pop("user_id", None)
 
-        if access_token and refresh_token:
-            client.auth.set_session(
-                access_token,
-                refresh_token
-            )
-
-        st.session_state["_supabase_client"] = client
-
-    return st.session_state["_supabase_client"]
+    st.session_state["_supabase_client"] = client
+    return client
 
 
 class SupabaseProxy:
-    """
-    Provides the existing supabase.table(...) interface
-    while resolving the client separately for each session.
-    """
+    """Resolve Supabase on each access, preserving the existing table/rpc syntax."""
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         return getattr(get_supabase(), name)
 
 
 supabase = SupabaseProxy()
 
 
-def set_auth_session(session):
-    """
-    Save the authenticated user's tokens and establish
-    their Supabase Auth session.
-    """
+def set_auth_session(session: Any) -> None:
+    """Install and persist the user's Supabase Auth tokens in their Streamlit session."""
+    if not session or not session.access_token or not session.refresh_token:
+        raise ValueError("Supabase did not return a valid login session.")
 
     client = get_supabase()
-
-    client.auth.set_session(
-        session.access_token,
-        session.refresh_token
-    )
-
+    client.auth.set_session(session.access_token, session.refresh_token)
     st.session_state["access_token"] = session.access_token
     st.session_state["refresh_token"] = session.refresh_token
+    st.session_state["_supabase_client"] = client
 
 
-def clear_auth_session():
-    """
-    Clear the current user's authentication session.
-    """
+def clear_auth_session() -> None:
+    """Sign out and remove all authentication state for this browser session."""
+    client = st.session_state.get("_supabase_client")
+    if client is not None:
+        try:
+            client.auth.sign_out()
+        except Exception:
+            # Local state must still be cleared when a remote token has expired.
+            pass
 
-    client = get_supabase()
-
-    try:
-        client.auth.sign_out()
-    except Exception:
-        pass
-
-    st.session_state.pop("access_token", None)
-    st.session_state.pop("refresh_token", None)
-    st.session_state.pop("_supabase_client", None)
+    for key in ("access_token", "refresh_token", "user_id", "_supabase_client"):
+        st.session_state.pop(key, None)
 
 
-def initialize_database():
-    """Supabase tables are managed through the Supabase dashboard."""
+def initialize_database() -> bool:
+    """Compatibility helper; create tables by running database.sql in Supabase."""
     return True
-
-
-def execute(query, params=None, fetch=None):
-    """Legacy SQL compatibility is not available with Supabase client."""
-    raise NotImplementedError(
-        "This function uses SQL syntax and must be converted "
-        "to Supabase queries."
-    )
