@@ -104,6 +104,30 @@ def load_css():
 
 
 # ==================================================
+# NAVIGATION STATE
+# ==================================================
+
+def navigate_to(page_name):
+    """
+    Update navigation from a button callback.
+
+    Callbacks execute before Streamlit reruns the script,
+    so widget state can safely be synchronized here.
+    """
+
+    st.session_state["nav_page"] = page_name
+    st.session_state["sidebar_navigation"] = page_name
+
+
+def sync_sidebar_navigation():
+    """Synchronize the sidebar selection with application navigation."""
+
+    st.session_state["nav_page"] = st.session_state[
+        "sidebar_navigation"
+    ]
+
+
+# ==================================================
 # HEADER
 # ==================================================
 
@@ -176,11 +200,15 @@ def login_view():
 
                     if user:
 
+                        # Set navigation before the sidebar widget
+                        # is created on the next application run.
+
+                        st.session_state["nav_page"] = "Dashboard"
+                        st.session_state["sidebar_navigation"] = "Dashboard"
+
                         st.success(
                             f"Welcome back, {user.get('name', 'User')}!"
                         )
-
-                        st.session_state["nav_page"] = "Dashboard"
 
                         st.rerun()
 
@@ -192,7 +220,9 @@ def login_view():
 
                 except Exception as error:
 
-                    st.error(f"Login error: {error}")
+                    st.error(
+                        f"Login error: {error}"
+                    )
 
         # ------------------------------------------
         # REGISTRATION
@@ -471,13 +501,13 @@ def dashboard(user):
                 "and find affordable options."
             )
 
-            if st.button(
+            st.button(
                 "Explore marketplace",
                 use_container_width=True,
                 key="dashboard_marketplace",
-            ):
-
-                navigate_to("Marketplace")
+                on_click=navigate_to,
+                args=("Marketplace",),
+            )
 
     # FOOD SHARING
 
@@ -492,13 +522,13 @@ def dashboard(user):
                 "avoidable food waste."
             )
 
-            if st.button(
+            st.button(
                 "Explore food sharing",
                 use_container_width=True,
                 key="dashboard_food",
-            ):
-
-                navigate_to("Food donations")
+                on_click=navigate_to,
+                args=("Food donations",),
+            )
 
     # COMMUNITY IMPACT
 
@@ -513,30 +543,19 @@ def dashboard(user):
                 "shared or received."
             )
 
-            if st.button(
+            st.button(
                 "View impact",
                 use_container_width=True,
                 key="dashboard_impact",
-            ):
-
-                navigate_to("Impact")
+                on_click=navigate_to,
+                args=("Impact",),
+            )
 
     st.divider()
 
     st.caption(
         "♻️ GreenSwap | Reuse • Share • Reduce Waste"
     )
-
-
-# ==================================================
-# NAVIGATION
-# ==================================================
-
-def navigate_to(page_name):
-
-    st.session_state["nav_page"] = page_name
-
-    st.rerun()
 
 
 # ==================================================
@@ -554,15 +573,39 @@ def show_sidebar(user):
         "Impact",
     ]
 
-    # Only administrators can see the Admin page.
+    # ------------------------------------------
+    # ADMIN ACCESS
+    # ------------------------------------------
 
     if user.get("role") == "admin":
 
         pages.append("Admin")
 
-    if st.session_state.get("nav_page") not in pages:
+    # ------------------------------------------
+    # INITIALIZE NAVIGATION BEFORE WIDGET
+    # ------------------------------------------
 
-        st.session_state["nav_page"] = "Dashboard"
+    current_page = st.session_state.get(
+        "nav_page",
+        "Dashboard",
+    )
+
+    if current_page not in pages:
+
+        current_page = "Dashboard"
+
+        st.session_state["nav_page"] = current_page
+
+    # Initialize widget state only before creating
+    # the radio widget.
+
+    if st.session_state.get("sidebar_navigation") not in pages:
+
+        st.session_state["sidebar_navigation"] = current_page
+
+    # ------------------------------------------
+    # SIDEBAR CONTENT
+    # ------------------------------------------
 
     with st.sidebar:
 
@@ -581,7 +624,8 @@ def show_sidebar(user):
         st.radio(
             "Navigation",
             pages,
-            key="nav_page",
+            key="sidebar_navigation",
+            on_change=sync_sidebar_navigation,
             label_visibility="collapsed",
         )
 
@@ -591,16 +635,12 @@ def show_sidebar(user):
             "Small actions create a greener world."
         )
 
-        if st.button(
+        st.button(
             "🚪 Logout",
             use_container_width=True,
-        ):
-
-            logout_user()
-
-            st.session_state.pop("nav_page", None)
-
-            st.rerun()
+            key="logout_button",
+            on_click=logout_user,
+        )
 
 
 # ==================================================
@@ -652,7 +692,7 @@ def show_selected_page(user):
 
         elif page == "Admin":
 
-            # Additional server-side authorization check.
+            # Check authorization before opening Admin.
 
             if user.get("role") != "admin":
 
@@ -660,9 +700,7 @@ def show_selected_page(user):
                     "You are not authorized to access this page."
                 )
 
-                st.session_state["nav_page"] = "Dashboard"
-
-                st.rerun()
+                return
 
             from app_pages.admin import show
 
@@ -670,11 +708,10 @@ def show_selected_page(user):
 
         else:
 
-            st.warning("Page not found.")
-
-            st.session_state["nav_page"] = "Dashboard"
-
-            st.rerun()
+            st.warning(
+                f"Page '{page}' was not found. "
+                "Please select a page from the sidebar."
+            )
 
     except Exception as error:
 
@@ -697,7 +734,7 @@ def main():
     load_css()
 
     # ------------------------------------------
-    # CHECK LOGIN
+    # CHECK AUTHENTICATION
     # ------------------------------------------
 
     try:
@@ -713,7 +750,7 @@ def main():
         user = None
 
     # ------------------------------------------
-    # GUEST / LOGIN VIEW
+    # LOGIN / GUEST VIEW
     # ------------------------------------------
 
     if not user:
@@ -723,7 +760,7 @@ def main():
         return
 
     # ------------------------------------------
-    # AUTHENTICATED USER
+    # AUTHENTICATED USER VIEW
     # ------------------------------------------
 
     show_sidebar(user)
