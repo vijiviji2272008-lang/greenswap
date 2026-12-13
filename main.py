@@ -20,7 +20,7 @@ from database import supabase
 # ==================================================
 
 st.set_page_config(
-    page_title="GreenSwap | Sustainable Living",
+    page_title="GreenSwap | Sustainable Marketplace",
     page_icon="♻️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -28,11 +28,10 @@ st.set_page_config(
 
 
 # ==================================================
-# HTML HELPER
+# HTML RENDERING HELPER
 # ==================================================
 
 def render_html(content):
-    """Render HTML without accidental Markdown code blocks."""
 
     st.markdown(
         dedent(content).strip(),
@@ -41,7 +40,7 @@ def render_html(content):
 
 
 # ==================================================
-# CUSTOM DESIGN
+# CUSTOM CSS
 # ==================================================
 
 def load_css():
@@ -64,7 +63,6 @@ def load_css():
             #E3F0E8,
             #FFF8F0
         );
-
         color: #263B33;
     }
 
@@ -85,10 +83,6 @@ def load_css():
         color: white !important;
     }
 
-    section[data-testid="stSidebar"] button {
-        border-radius: 10px;
-    }
-
     h1, h2, h3 {
         color: #145A43 !important;
         font-weight: 700 !important;
@@ -100,8 +94,7 @@ def load_css():
             #16452F,
             #31865A
         );
-
-        padding: 45px;
+        padding: 42px;
         border-radius: 22px;
         color: white;
         margin-bottom: 25px;
@@ -129,8 +122,7 @@ def load_css():
     }
 
     .feature-card h3 {
-        font-size: 21px;
-        margin-bottom: 12px;
+        font-size: 20px;
     }
 
     .feature-card p {
@@ -162,7 +154,6 @@ def load_css():
             #279B68,
             #176B4A
         ) !important;
-
         color: white !important;
         border: none !important;
         border-radius: 10px !important;
@@ -172,7 +163,6 @@ def load_css():
 
     .stButton button:hover {
         background: #145A43 !important;
-        border: none !important;
     }
 
     .footer {
@@ -196,9 +186,7 @@ def sidebar_brand():
     render_html("""
     <div style="text-align:center; padding:20px 5px;">
 
-        <div style="font-size:48px;">
-            ♻️
-        </div>
+        <div style="font-size:48px;">♻️</div>
 
         <h2 style="color:white !important;">
             GreenSwap
@@ -213,7 +201,7 @@ def sidebar_brand():
 
 
 # ==================================================
-# HERO SECTION
+# HEADER
 # ==================================================
 
 def render_header():
@@ -221,9 +209,7 @@ def render_header():
     render_html("""
     <div class="hero" style="text-align:center;">
 
-        <h1>
-            ♻️ GreenSwap
-        </h1>
+        <h1>♻️ GreenSwap</h1>
 
         <p>
             Give unused products a second life.<br>
@@ -258,27 +244,30 @@ def login_view():
 
             with st.form("login_form"):
 
-                email = st.text_input(
+                login_email = st.text_input(
                     "Email address",
                     key="login_email",
                 )
 
-                password = st.text_input(
+                login_password = st.text_input(
                     "Password",
                     type="password",
                     key="login_password",
                 )
 
-                submitted = st.form_submit_button(
+                login_submitted = st.form_submit_button(
                     "Login to GreenSwap",
                     use_container_width=True,
                 )
 
-            if submitted:
+            if login_submitted:
 
                 try:
 
-                    user = login_user(email, password)
+                    user = login_user(
+                        login_email,
+                        login_password,
+                    )
 
                     if user:
 
@@ -290,9 +279,7 @@ def login_view():
 
                     else:
 
-                        st.error(
-                            "Login failed. Please check your credentials."
-                        )
+                        st.error("Login failed. Please check your credentials.")
 
                 except Exception as error:
 
@@ -331,12 +318,12 @@ def login_view():
                     key="confirm_password",
                 )
 
-                submitted = st.form_submit_button(
+                register_submitted = st.form_submit_button(
                     "Create account",
                     use_container_width=True,
                 )
 
-            if submitted:
+            if register_submitted:
 
                 if password != confirm:
 
@@ -356,8 +343,8 @@ def login_view():
                         if result["requires_email_confirmation"]:
 
                             st.success(
-                                "Account created! Please check your "
-                                "email and confirm your address."
+                                "Account created! Check your email "
+                                "and confirm your address before logging in."
                             )
 
                         else:
@@ -382,7 +369,7 @@ def login_view():
 
 
 # ==================================================
-# NAVIGATION CALLBACKS
+# NAVIGATION CALLBACK
 # ==================================================
 
 def navigate_to(page_name):
@@ -433,13 +420,9 @@ def show_notifications(user):
                 f"**{notification['title']}**"
             )
 
-            st.write(
-                notification["message"]
-            )
+            st.write(notification["message"])
 
-            st.caption(
-                notification["created_at"]
-            )
+            st.caption(notification["created_at"])
 
             if not notification["is_read"]:
 
@@ -537,6 +520,8 @@ def explore_greenswap():
 
     col1, col2, col3 = st.columns(3)
 
+    # MARKETPLACE
+
     with col1:
 
         render_html("""
@@ -545,8 +530,9 @@ def explore_greenswap():
             <h3>🛍️ Marketplace</h3>
 
             <p>
-                Discover useful products, exchange items
-                and find affordable options.
+                Discover useful products,
+                exchange items and find
+                affordable options.
             </p>
 
         </div>
@@ -560,6 +546,8 @@ def explore_greenswap():
             key="dashboard_marketplace",
         )
 
+    # FOOD DONATIONS
+
     with col2:
 
         render_html("""
@@ -568,8 +556,9 @@ def explore_greenswap():
             <h3>🍱 Food sharing</h3>
 
             <p>
-                Share surplus food and help reduce
-                avoidable food waste.
+                Share surplus food and
+                help reduce avoidable
+                food waste.
             </p>
 
         </div>
@@ -583,6 +572,8 @@ def explore_greenswap():
             key="dashboard_food",
         )
 
+    # IMPACT
+
     with col3:
 
         render_html("""
@@ -591,8 +582,8 @@ def explore_greenswap():
             <h3>🌎 Community impact</h3>
 
             <p>
-                Track completed exchanges and items
-                shared or received.
+                Track completed exchanges
+                and items shared or received.
             </p>
 
         </div>
@@ -616,9 +607,7 @@ def dashboard(user):
     render_html("""
     <div class="hero">
 
-        <h1>
-            Give Things a Second Life.
-        </h1>
+        <h1>Give Things a Second Life.</h1>
 
         <p>
             Discover, exchange, sell and donate unused products.<br>
