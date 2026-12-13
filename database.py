@@ -15,8 +15,7 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 
 
 def get_setting(name: str) -> str | None:
-    """Read configuration from Streamlit Cloud secrets or local .env."""
-
+    """Read configuration from Streamlit secrets or local .env."""
     try:
         value = st.secrets.get(name)
     except Exception:
@@ -27,15 +26,10 @@ def get_setting(name: str) -> str | None:
 
 
 def get_supabase() -> Client:
-    """Create or return the current session's Supabase client."""
-
-    cached = st.session_state.get("_supabase_client")
-    if cached is not None:
-        return cached
+    """Create or reuse a Supabase client for the current configuration."""
 
     url = get_setting("SUPABASE_URL")
 
-    # Support all three common Supabase key names.
     key = (
         get_setting("SUPABASE_PUBLISHABLE_KEY")
         or get_setting("SUPABASE_KEY")
@@ -44,13 +38,26 @@ def get_supabase() -> Client:
 
     if not url or not key:
         raise RuntimeError(
-            "Supabase configuration is missing. "
-            "Check SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY "
+            "Supabase configuration is missing. Check "
+            "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY "
             "in Streamlit Cloud → App settings → Secrets."
         )
 
+    # Rebuild the client if the project URL or API key changes.
+    cached = st.session_state.get("_supabase_client")
+    cached_config = st.session_state.get("_supabase_config")
+
+    current_config = (url, key)
+
+    if cached is not None and cached_config == current_config:
+        return cached
+
     client = create_client(url, key)
 
+    st.session_state["_supabase_client"] = client
+    st.session_state["_supabase_config"] = current_config
+
+    # Restore the saved authentication session.
     access_token = st.session_state.get("access_token")
     refresh_token = st.session_state.get("refresh_token")
 
@@ -58,11 +65,9 @@ def get_supabase() -> Client:
         try:
             client.auth.set_session(access_token, refresh_token)
         except Exception:
-            st.session_state.pop("access_token", None)
-            st.session_state.pop("refresh_token", None)
-            st.session_state.pop("user_id", None)
+            for name in ("access_token", "refresh_token", "user_id"):
+                st.session_state.pop(name, None)
 
-    st.session_state["_supabase_client"] = client
     return client
 
 
@@ -86,7 +91,7 @@ def set_auth_session(session: Any) -> None:
 
     client.auth.set_session(
         session.access_token,
-        session.refresh_token
+        session.refresh_token,
     )
 
     st.session_state["access_token"] = session.access_token
@@ -105,13 +110,14 @@ def clear_auth_session() -> None:
         except Exception:
             pass
 
-    for key in (
+    for name in (
         "access_token",
         "refresh_token",
         "user_id",
         "_supabase_client",
+        "_supabase_config",
     ):
-        st.session_state.pop(key, None)
+        st.session_state.pop(name, None)
 
 
 def initialize_database() -> bool:
