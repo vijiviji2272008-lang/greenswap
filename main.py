@@ -241,14 +241,22 @@ def dashboard(user: dict) -> None:
     c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown('<div class="feature-card"><h3>🛍️ Marketplace</h3><p>Discover useful products, exchange items and find affordable options.</p></div>', unsafe_allow_html=True)
-        if st.button("Explore marketplace", use_container_width=True):
-            st.session_state["nav_page"] = "Marketplace"
-            st.rerun()
+        if st.button(
+    "Explore marketplace",
+    use_container_width=True,
+    on_click=lambda: st.session_state.update({
+        "nav_page": "Marketplace"
+    })
+)
     with c2:
         st.markdown('<div class="feature-card"><h3>🍱 Food sharing</h3><p>Share surplus food and help reduce avoidable food waste.</p></div>', unsafe_allow_html=True)
-        if st.button("Explore food sharing", use_container_width=True):
-            st.session_state["nav_page"] = "Food donations"
-            st.rerun()
+        if st.button(
+    "View impact",
+    use_container_width=True,
+    on_click=lambda: st.session_state.update({
+        "nav_page": "Impact"
+    })
+)
     with c3:
         st.markdown('<div class="feature-card"><h3>🌎 Community impact</h3><p>Track completed exchanges and items shared or received.</p></div>', unsafe_allow_html=True)
         if st.button("View impact", use_container_width=True):
