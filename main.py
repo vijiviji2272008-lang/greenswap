@@ -1,7 +1,10 @@
-"""GreenSwap - Sustainable Living Platform."""
+
+"""
+GreenSwap - Sustainable Product Exchange and Donation Platform
+Main Streamlit application.
+"""
 
 from datetime import date
-from textwrap import dedent
 
 import streamlit as st
 
@@ -15,9 +18,9 @@ from authentication import (
 from database import supabase
 
 
-# ==========================================================
+# ==================================================
 # PAGE CONFIGURATION
-# ==========================================================
+# ==================================================
 
 st.set_page_config(
     page_title="GreenSwap | Sustainable Marketplace",
@@ -27,204 +30,102 @@ st.set_page_config(
 )
 
 
-# ==========================================================
-# HTML RENDERING HELPER
-# ==========================================================
+# ==================================================
+# CUSTOM CSS
+# ==================================================
 
-def render_html(content):
-    """Render HTML without Markdown treating indentation as code."""
-
-    cleaned_content = dedent(content).strip()
+def load_css():
 
     st.markdown(
-        cleaned_content,
+        """
+        <style>
+
+        @import url(
+            'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap'
+        );
+
+        html, body, [class*="css"] {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .stApp {
+            background-color: #F0F7F2;
+            color: #263B33;
+        }
+
+        .block-container {
+            padding-top: 2rem;
+            max-width: 1200px;
+        }
+
+        section[data-testid="stSidebar"] {
+            background: linear-gradient(
+                180deg,
+                #123D32,
+                #176B4A
+            );
+        }
+
+        section[data-testid="stSidebar"] * {
+            color: white;
+        }
+
+        h1, h2, h3 {
+            color: #145A43;
+            font-weight: 700;
+        }
+
+        .stButton button,
+        .stFormSubmitButton button {
+            background-color: #21865A;
+            color: white;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+        }
+
+        .stButton button:hover,
+        .stFormSubmitButton button:hover {
+            background-color: #145A43;
+            color: white;
+        }
+
+        div[data-testid="stMetric"] {
+            background: white;
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid #E2EBDF;
+        }
+
+        </style>
+        """,
         unsafe_allow_html=True,
     )
 
 
-# ==========================================================
-# CUSTOM CSS
-# ==========================================================
-
-def load_css():
-
-    render_html("""
-    <style>
-
-    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
-
-    html, body, [class*="css"] {
-        font-family: 'Poppins', sans-serif;
-    }
-
-    .stApp {
-        background: linear-gradient(
-            135deg,
-            #F0F7F2,
-            #E3F0E8,
-            #FFF8F0
-        );
-        color: #263B33;
-    }
-
-    .block-container {
-        padding-top: 2rem;
-        max-width: 1250px;
-    }
-
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(
-            180deg,
-            #123D32,
-            #176B4A
-        );
-    }
-
-    section[data-testid="stSidebar"] * {
-        color: white !important;
-    }
-
-    h1, h2, h3 {
-        color: #145A43 !important;
-        font-weight: 700 !important;
-    }
-
-    .hero {
-        background: linear-gradient(
-            120deg,
-            #16452F,
-            #31865A
-        );
-        padding: 42px;
-        border-radius: 22px;
-        color: white;
-        margin-bottom: 25px;
-    }
-
-    .hero h1 {
-        color: white !important;
-        font-size: 42px;
-        line-height: 1.3;
-    }
-
-    .hero p {
-        color: #E5F4E9 !important;
-        font-size: 17px;
-        line-height: 1.8;
-    }
-
-    .feature-card {
-        background: white;
-        padding: 23px;
-        border-radius: 17px;
-        border: 1px solid #E4ECE1;
-        min-height: 175px;
-        box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-    }
-
-    .feature-card h3 {
-        font-size: 20px;
-    }
-
-    .feature-card p {
-        color: #68796D;
-        font-size: 14px;
-        line-height: 1.7;
-    }
-
-    div[data-testid="stMetric"] {
-        background: white;
-        padding: 20px;
-        border-radius: 16px;
-        border: 1px solid #E2EBDF;
-        box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-    }
-
-    .stTextInput input,
-    .stTextArea textarea {
-        background: white !important;
-        color: #263B33 !important;
-        border: 1.5px solid #B5D2BF !important;
-        border-radius: 10px !important;
-    }
-
-    .stButton button,
-    .stFormSubmitButton button {
-        background: linear-gradient(
-            90deg,
-            #279B68,
-            #176B4A
-        ) !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 10px !important;
-        font-weight: 600 !important;
-        min-height: 42px;
-    }
-
-    .stButton button:hover,
-    .stFormSubmitButton button:hover {
-        background: #145A43 !important;
-    }
-
-    .footer {
-        text-align: center;
-        color: #52745C;
-        font-size: 13px;
-        margin-top: 40px;
-        padding: 20px;
-    }
-
-    </style>
-    """)
-
-
-# ==========================================================
-# SIDEBAR BRAND
-# ==========================================================
-
-def sidebar_brand():
-
-    render_html("""
-    <div style="text-align:center; padding:20px 5px;">
-
-        <div style="font-size:48px;">♻️</div>
-
-        <h2 style="color:white !important;">
-            GreenSwap
-        </h2>
-
-        <p style="color:#E0F2E8;">
-            Sustainable Living Platform
-        </p>
-
-    </div>
-    """)
-
-
-# ==========================================================
-# COMMON HEADER
-# ==========================================================
+# ==================================================
+# HEADER
+# ==================================================
 
 def render_header():
 
-    render_html("""
-    <div class="hero" style="text-align:center;">
+    st.title("♻️ GreenSwap")
 
-        <h1>♻️ GreenSwap</h1>
+    st.subheader(
+        "Give unused products a second life."
+    )
 
-        <p>
-            Give unused products a second life.<br>
-            Make the planet greener. 🌿
-        </p>
+    st.write(
+        "Discover, exchange, sell and donate unused products. "
+        "Together, let's build a cleaner and greener planet."
+    )
 
-    </div>
-    """)
+    st.divider()
 
 
-# ==========================================================
+# ==================================================
 # LOGIN AND REGISTRATION
-# ==========================================================
+# ==================================================
 
 def login_view():
 
@@ -240,7 +141,9 @@ def login_view():
             ["🔐 Login", "✨ Create account"]
         )
 
+        # ------------------------------------------
         # LOGIN
+        # ------------------------------------------
 
         with login_tab:
 
@@ -277,20 +180,23 @@ def login_view():
                             f"Welcome back, {user.get('name', 'User')}!"
                         )
 
+                        st.session_state["nav_page"] = "Dashboard"
+
                         st.rerun()
 
                     else:
 
                         st.error(
-                            "Login failed. Check your email, password, "
-                            "email confirmation and account status."
+                            "Login failed. Please check your credentials."
                         )
 
                 except Exception as error:
 
                     st.error(f"Login error: {error}")
 
+        # ------------------------------------------
         # REGISTRATION
+        # ------------------------------------------
 
         with register_tab:
 
@@ -345,17 +251,17 @@ def login_view():
                             phone,
                         )
 
-                        if result["requires_email_confirmation"]:
+                        if result.get("requires_email_confirmation"):
 
                             st.success(
-                                "Account created! Check your email "
-                                "and confirm your address before logging in."
+                                "Account created successfully! "
+                                "Please confirm your email before logging in."
                             )
 
                         else:
 
                             st.success(
-                                "Account created successfully!"
+                                "Your GreenSwap account has been created!"
                             )
 
                             st.rerun()
@@ -366,25 +272,16 @@ def login_view():
                             f"Registration error: {error}"
                         )
 
-    render_html("""
-    <div class="footer">
-        GreenSwap · Reuse • Share • Reduce Waste
-    </div>
-    """)
+    st.divider()
+
+    st.caption(
+        "♻️ GreenSwap | Reuse • Share • Reduce Waste"
+    )
 
 
-# ==========================================================
-# NAVIGATION CALLBACK
-# ==========================================================
-
-def navigate_to(page_name):
-
-    st.session_state["nav_page"] = page_name
-
-
-# ==========================================================
+# ==================================================
 # NOTIFICATIONS
-# ==========================================================
+# ==================================================
 
 def show_notifications(user):
 
@@ -394,7 +291,9 @@ def show_notifications(user):
 
         response = (
             supabase.table("notifications")
-            .select("id,title,message,created_at,is_read")
+            .select(
+                "id,title,message,created_at,is_read"
+            )
             .eq("user_id", user["id"])
             .order("created_at", desc=True)
             .limit(10)
@@ -405,7 +304,7 @@ def show_notifications(user):
 
     except Exception as error:
 
-        st.error(
+        st.warning(
             f"Could not load notifications: {error}"
         )
 
@@ -425,15 +324,19 @@ def show_notifications(user):
                 f"**{notification['title']}**"
             )
 
-            st.write(notification["message"])
+            st.write(
+                notification["message"]
+            )
 
-            st.caption(notification["created_at"])
+            st.caption(
+                str(notification["created_at"])
+            )
 
             if not notification["is_read"]:
 
                 if st.button(
                     "Mark as read",
-                    key=f"notification_{notification['id']}",
+                    key=f"read_notification_{notification['id']}",
                 ):
 
                     try:
@@ -455,11 +358,34 @@ def show_notifications(user):
                         )
 
 
-# ==========================================================
-# DASHBOARD STATISTICS
-# ==========================================================
+# ==================================================
+# DASHBOARD
+# ==================================================
 
-def dashboard_statistics(user):
+def dashboard(user):
+
+    st.title("🌿 GreenSwap Dashboard")
+
+    st.subheader(
+        "Give Things a Second Life."
+    )
+
+    st.write(
+        "Discover, exchange, sell and donate unused products. "
+        "Together, let's build a cleaner and greener planet."
+    )
+
+    st.success(
+        f"Welcome to GreenSwap, {user.get('name', 'User')}!"
+    )
+
+    st.divider()
+
+    # ------------------------------------------
+    # DASHBOARD STATISTICS
+    # ------------------------------------------
+
+    st.subheader("Your GreenSwap Overview")
 
     col1, col2, col3 = st.columns(3)
 
@@ -504,186 +430,120 @@ def dashboard_statistics(user):
         )
 
         col3.metric(
-            "📩 Requests sent",
+            "📋 Requests sent",
             request_count,
         )
 
     except Exception as error:
 
-        st.error(
-            f"Could not load dashboard statistics: {error}"
+        st.warning(
+            f"Dashboard statistics could not be loaded: {error}"
         )
 
+    st.divider()
 
-# ==========================================================
-# EXPLORE GREENSWAP
-# ==========================================================
-
-def explore_greenswap():
-
-    st.subheader("Explore GreenSwap")
-
-    col1, col2, col3 = st.columns(3)
-
-    # MARKETPLACE
-
-    with col1:
-
-        render_html("""
-        <div class="feature-card">
-
-            <h3>🛍️ Marketplace</h3>
-
-            <p>
-                Discover useful products,
-                exchange items and find
-                affordable options.
-            </p>
-
-        </div>
-        """)
-
-        st.button(
-            "Explore marketplace",
-            use_container_width=True,
-            on_click=navigate_to,
-            args=("Marketplace",),
-            key="dashboard_marketplace",
-        )
-
-    # FOOD DONATIONS
-
-    with col2:
-
-        render_html("""
-        <div class="feature-card">
-
-            <h3>🍱 Food sharing</h3>
-
-            <p>
-                Share surplus food and
-                help reduce avoidable
-                food waste.
-            </p>
-
-        </div>
-        """)
-
-        st.button(
-            "Explore food sharing",
-            use_container_width=True,
-            on_click=navigate_to,
-            args=("Food donations",),
-            key="dashboard_food",
-        )
-
-    # IMPACT
-
-    with col3:
-
-        render_html("""
-        <div class="feature-card">
-
-            <h3>🌎 Community impact</h3>
-
-            <p>
-                Track completed exchanges
-                and items shared or received.
-            </p>
-
-        </div>
-        """)
-
-        st.button(
-            "View impact",
-            use_container_width=True,
-            on_click=navigate_to,
-            args=("Impact",),
-            key="dashboard_impact",
-        )
-
-
-# ==========================================================
-# DASHBOARD
-# ==========================================================
-
-def dashboard(user):
-
-    render_html("""
-    <div class="hero">
-
-        <h1>Give Things a Second Life.</h1>
-
-        <p>
-            Discover, exchange, sell and donate unused products.<br>
-            Together, let's build a cleaner and greener planet.
-        </p>
-
-    </div>
-    """)
-
-    st.write(
-        f"Welcome to GreenSwap, {user['name']}!"
-    )
-
-    st.subheader("Your GreenSwap overview")
-
-    dashboard_statistics(user)
+    # ------------------------------------------
+    # NOTIFICATIONS
+    # ------------------------------------------
 
     show_notifications(user)
 
-    explore_greenswap()
+    st.divider()
 
-    render_html("""
-    <div class="footer">
-        ♻️ GreenSwap · Reuse • Share • Reduce Waste
-        · Made for a greener tomorrow 🌍
-    </div>
-    """)
+    # ------------------------------------------
+    # EXPLORE GREENSWAP
+    # ------------------------------------------
 
+    st.subheader("Explore GreenSwap")
 
-# ==========================================================
-# MAIN APPLICATION
-# ==========================================================
+    c1, c2, c3 = st.columns(3)
 
-def main():
+    # MARKETPLACE
 
-    load_css()
+    with c1:
 
-    # CHECK LOGIN SESSION
+        with st.container(border=True):
 
-    try:
+            st.subheader("🛍️ Marketplace")
 
-        user = current_user()
-
-    except Exception as error:
-
-        st.error(
-            f"Could not verify your GreenSwap session: {error}"
-        )
-
-        user = None
-
-    # LOGIN PAGE
-
-    if not user:
-
-        with st.sidebar:
-
-            sidebar_brand()
-
-            st.divider()
-
-            st.info(
-                "Log in to access the marketplace, "
-                "food sharing, requests and admin tools."
+            st.write(
+                "Discover useful products, exchange items "
+                "and find affordable options."
             )
 
-        login_view()
+            if st.button(
+                "Explore marketplace",
+                use_container_width=True,
+                key="dashboard_marketplace",
+            ):
 
-        return
+                navigate_to("Marketplace")
 
-    # AVAILABLE PAGES
+    # FOOD SHARING
+
+    with c2:
+
+        with st.container(border=True):
+
+            st.subheader("🍱 Food sharing")
+
+            st.write(
+                "Share surplus food and help reduce "
+                "avoidable food waste."
+            )
+
+            if st.button(
+                "Explore food sharing",
+                use_container_width=True,
+                key="dashboard_food",
+            ):
+
+                navigate_to("Food donations")
+
+    # COMMUNITY IMPACT
+
+    with c3:
+
+        with st.container(border=True):
+
+            st.subheader("🌎 Community impact")
+
+            st.write(
+                "Track completed exchanges and items "
+                "shared or received."
+            )
+
+            if st.button(
+                "View impact",
+                use_container_width=True,
+                key="dashboard_impact",
+            ):
+
+                navigate_to("Impact")
+
+    st.divider()
+
+    st.caption(
+        "♻️ GreenSwap | Reuse • Share • Reduce Waste"
+    )
+
+
+# ==================================================
+# NAVIGATION
+# ==================================================
+
+def navigate_to(page_name):
+
+    st.session_state["nav_page"] = page_name
+
+    st.rerun()
+
+
+# ==================================================
+# SIDEBAR
+# ==================================================
+
+def show_sidebar(user):
 
     pages = [
         "Dashboard",
@@ -694,29 +554,31 @@ def main():
         "Impact",
     ]
 
+    # Only administrators can see the Admin page.
+
     if user.get("role") == "admin":
 
         pages.append("Admin")
-
-    # DEFAULT PAGE
 
     if st.session_state.get("nav_page") not in pages:
 
         st.session_state["nav_page"] = "Dashboard"
 
-    # SIDEBAR
-
     with st.sidebar:
 
-        sidebar_brand()
+        st.title("♻️ GreenSwap")
+
+        st.caption(
+            "Sustainable Living Platform"
+        )
 
         st.divider()
 
-        st.markdown(
-            f"👤 Welcome, **{user['name']}**"
+        st.write(
+            f"👤 Welcome, {user.get('name', 'User')}"
         )
 
-        page = st.radio(
+        st.radio(
             "Navigation",
             pages,
             key="nav_page",
@@ -736,54 +598,142 @@ def main():
 
             logout_user()
 
+            st.session_state.pop("nav_page", None)
+
             st.rerun()
 
-    # PAGE ROUTING
 
-    if page == "Dashboard":
+# ==================================================
+# PAGE ROUTING
+# ==================================================
 
-        dashboard(user)
+def show_selected_page(user):
 
-    elif page == "Marketplace":
+    page = st.session_state.get(
+        "nav_page",
+        "Dashboard",
+    )
 
-        from app_pages.marketplace import show
+    try:
 
-        show(user)
+        if page == "Dashboard":
 
-    elif page == "Food donations":
+            dashboard(user)
 
-        from app_pages.food_donation import show
+        elif page == "Marketplace":
 
-        show(user)
+            from app_pages.marketplace import show
 
-    elif page == "My requests":
+            show(user)
 
-        from app_pages.requests_page import show
+        elif page == "Food donations":
 
-        show(user)
+            from app_pages.food_donation import show
 
-    elif page == "My listings":
+            show(user)
 
-        from app_pages.my_listings import show
+        elif page == "My requests":
 
-        show(user)
+            from app_pages.requests_page import show
 
-    elif page == "Impact":
+            show(user)
 
-        from app_pages.impact import show
+        elif page == "My listings":
 
-        show(user)
+            from app_pages.my_listings import show
 
-    elif page == "Admin":
+            show(user)
 
-        from app_pages.admin import show
+        elif page == "Impact":
 
-        show(user)
+            from app_pages.impact import show
+
+            show(user)
+
+        elif page == "Admin":
+
+            # Additional server-side authorization check.
+
+            if user.get("role") != "admin":
+
+                st.error(
+                    "You are not authorized to access this page."
+                )
+
+                st.session_state["nav_page"] = "Dashboard"
+
+                st.rerun()
+
+            from app_pages.admin import show
+
+            show(user)
+
+        else:
+
+            st.warning("Page not found.")
+
+            st.session_state["nav_page"] = "Dashboard"
+
+            st.rerun()
+
+    except Exception as error:
+
+        st.error(
+            f"Could not open {page}: {error}"
+        )
+
+        st.info(
+            "Please check the Streamlit application logs "
+            "for the complete error details."
+        )
 
 
-# ==========================================================
+# ==================================================
+# MAIN APPLICATION
+# ==================================================
+
+def main():
+
+    load_css()
+
+    # ------------------------------------------
+    # CHECK LOGIN
+    # ------------------------------------------
+
+    try:
+
+        user = current_user()
+
+    except Exception as error:
+
+        st.error(
+            f"Could not verify your GreenSwap session: {error}"
+        )
+
+        user = None
+
+    # ------------------------------------------
+    # GUEST / LOGIN VIEW
+    # ------------------------------------------
+
+    if not user:
+
+        login_view()
+
+        return
+
+    # ------------------------------------------
+    # AUTHENTICATED USER
+    # ------------------------------------------
+
+    show_sidebar(user)
+
+    show_selected_page(user)
+
+
+# ==================================================
 # APPLICATION ENTRY POINT
-# ==========================================================
+# ==================================================
 
 if __name__ == "__main__":
 
