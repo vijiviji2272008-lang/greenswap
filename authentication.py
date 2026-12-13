@@ -7,12 +7,14 @@ import streamlit as st
 from database import clear_auth_session, set_auth_session, supabase
 from utils.validators import validate_registration
 
-
 def register_user(name: str, email: str, password: str, phone: str = "") -> dict:
-    """Create a Supabase Auth account; database.sql creates the matching profile."""
+
+    """Register a new GreenSwap user using Supabase Auth."""
+
     details = validate_registration(name, email, password, phone)
 
     try:
+
         result = supabase.auth.sign_up(
             {
                 "email": details["email"],
@@ -25,41 +27,70 @@ def register_user(name: str, email: str, password: str, phone: str = "") -> dict
                 },
             }
         )
-        if not getattr(result, "user", None):
-            raise ValueError("Registration could not be completed. Please try again.")
 
-        # Supabase returns no session when email confirmation is enabled.
-        session = getattr(result, "session", None)
-        if session:
-            set_auth_session(session)
-            profile_result = (
-                supabase.table("users")
-                .select("id,name,email,phone,role,status,created_at")
-                .eq("auth_user_id", result.user.id)
-                .limit(1)
-                .execute()
+        if not getattr(result, "user", None):
+            raise ValueError(
+                "Registration could not be completed. Please try again."
             )
-            profiles = profile_result.data or []
-            if not profiles:
-                clear_auth_session()
-                raise ValueError(
-                    "Your Auth account was created, but its GreenSwap profile was not found. "
-                    "Run database.sql in Supabase, then try registering again with a new email."
-                )
-            st.session_state["user_id"] = profiles[0]["id"]
+
+        session = getattr(result, "session", None)
+
+        # Email confirmation is enabled.
+        # Do not query the protected users table without a session.
+
+        if session is None:
+
+            return {
+                "email": details["email"],
+                "requires_email_confirmation": True,
+            }
+
+        # A session is available.
+
+        set_auth_session(session)
+
+        profile_result = (
+            supabase.table("users")
+            .select("id,name,email,phone,role,status,created_at")
+            .eq("auth_user_id", result.user.id)
+            .limit(1)
+            .execute()
+        )
+
+        profiles = profile_result.data or []
+
+        if not profiles:
+
+            clear_auth_session()
+
+            raise ValueError(
+                "Authentication succeeded, but the GreenSwap profile "
+                "was not created. Please contact the administrator."
+            )
+
+        st.session_state["user_id"] = profiles[0]["id"]
 
         return {
             "email": details["email"],
-            "requires_email_confirmation": session is None,
+            "requires_email_confirmation": False,
         }
 
     except ValueError:
         raise
+
     except Exception as error:
+
         message = str(error).lower()
+
         if "already registered" in message or "already exists" in message:
-            raise ValueError("An account with this email already exists.") from error
-        raise ValueError(f"Registration failed: {error}") from error
+
+            raise ValueError(
+                "An account with this email already exists."
+            ) from error
+
+        raise ValueError(
+            f"Registration failed: {error}"
+        ) from error
 
 
 
